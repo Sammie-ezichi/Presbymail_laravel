@@ -1,0 +1,10 @@
+PORT=3000
+NODE_ENV=development
+
+IMAP_HOST=mail.pcnonline.ng
+IMAP_PORT=993
+
+SMTP_HOST=mail.pcnonline.ng
+SMTP_PORT=465
+
+SESSION_SECRET=ea1c5ad680df2ca8ebc90a73e7cdc8bdd2897962cc94150a24507f3a72f2bafbb0a2ca4f3dfba0951580de76b9044b5e
