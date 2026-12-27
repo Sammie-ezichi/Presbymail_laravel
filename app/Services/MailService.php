@@ -402,6 +402,9 @@ class MailService
     protected function compose(array $account, array $options, bool $draft = false): Email
     {
         $email = (new Email)->from($account['email'])->subject($options['subject'] ?: ($draft ? '' : '(No subject)'))->text($options['text']);
+        if (! empty($options['html'])) {
+            $email->html($this->sanitize($options['html']));
+        }
         foreach (['to', 'cc', 'bcc'] as $field) {
             if ($options[$field]) {
                 $email->$field(...$options[$field]);

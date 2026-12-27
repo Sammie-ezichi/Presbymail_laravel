@@ -305,12 +305,38 @@ class MailServiceTest extends TestCase
             {
                 return $this->mailboxCopy($email);
             }
+
+            public function composed(array $account, array $options, bool $draft): Email
+            {
+                return $this->compose($account, $options, $draft);
+            }
         };
     }
 
     private function composeOptions(): array
     {
         return ['to' => [], 'cc' => [], 'bcc' => [], 'subject' => '', 'text' => '', 'draftUid' => 7, 'attachments' => []];
+    }
+
+    public function test_rich_composition_preserves_formatting_in_sent_and_draft_mime_and_removes_scripts(): void
+    {
+        $service = $this->lifecycleService();
+        $options = array_replace($this->composeOptions(), [
+            'to' => ['one@example.com'], 'text' => "Hello parish\nFirst item",
+            'html' => '<p><strong>Hello</strong> <em>parish</em> <u>news</u></p>'.
+                '<ul><li>First item</li></ul><script>alert(1)</script><img src="x" onerror="alert(1)">',
+        ]);
+        foreach ([false, true] as $draft) {
+            $email = $service->composed($this->account, $options, $draft);
+            $parsed = Message::fromString($service->privateCopy($email), Config::make(['options' => ['rfc822' => false]]));
+            $this->assertSame($options['text'], str_replace("\r\n", "\n", $parsed->getTextBody()));
+            $html = $parsed->getHTMLBody();
+            $this->assertStringContainsString('<strong>Hello</strong>', $html);
+            $this->assertStringContainsString('<em>parish</em>', $html);
+            $this->assertStringContainsString('<ul><li>First item</li></ul>', $html);
+            $this->assertStringNotContainsString('<script', $html);
+            $this->assertStringNotContainsString('onerror', $html);
+        }
     }
 
     public function test_smtp_acceptance_stays_successful_when_sent_append_fails(): void

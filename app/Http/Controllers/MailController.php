@@ -265,6 +265,7 @@ class MailController extends Controller
         $request->validate([
             'to' => 'nullable|string', 'cc' => 'nullable|string', 'bcc' => 'nullable|string',
             'subject' => 'nullable|string|max:200', 'message' => 'nullable|string|max:100000',
+            'messageHtml' => 'nullable|string|max:400000',
             'draftUid' => 'nullable|integer|min:1|max:9007199254740991',
             'attachments' => 'sometimes|array|max:5', 'attachments.*' => 'file|max:10240',
         ]);
@@ -279,6 +280,7 @@ class MailController extends Controller
         abort_if(count($recipients) > 50, 400, 'You can specify a maximum of 50 recipients.');
         $options['subject'] = trim($request->input('subject') ?? '');
         $options['text'] = $request->input('message') ?? '';
+        $options['html'] = $request->input('messageHtml');
         $options['draftUid'] = $request->filled('draftUid') ? $this->uid((string) $request->input('draftUid')) : null;
         $options['attachments'] = $request->file('attachments', []);
         abort_if(array_sum(array_map(fn ($f) => $f->getSize(), $options['attachments'])) > 20 * 1024 * 1024, 400, 'The combined attachment size cannot exceed 20 MB.');

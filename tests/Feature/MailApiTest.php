@@ -156,6 +156,7 @@ class MailApiTest extends TestCase
         $this->withSession(['mailbox' => $this->account]);
         foreach ([[], ['to' => 'invalid', 'message' => 'hi'], ['to' => 'one@example.com'],
             ['to' => 'one@example.com', 'message' => 'hi', 'subject' => str_repeat('x', 201)],
+            ['to' => 'one@example.com', 'message' => 'hi', 'messageHtml' => str_repeat('x', 400001)],
             ['to' => implode(',', array_fill(0, 51, 'one@example.com')), 'message' => 'hi'],
         ] as $data) {
             $this->postJson('/api/send', $data)->assertStatus(400);
@@ -163,6 +164,19 @@ class MailApiTest extends TestCase
         $this->post('/api/drafts', ['attachments' => array_map(fn ($i) => UploadedFile::fake()->create("$i.txt", 1), range(1, 6))], ['Accept' => 'application/json'])->assertStatus(400);
         $this->post('/api/drafts', ['attachments' => [UploadedFile::fake()->create('big.txt', 10241)]], ['Accept' => 'application/json'])->assertStatus(400);
         $this->post('/api/drafts', ['attachments' => array_map(fn ($i) => UploadedFile::fake()->create("$i.txt", 8000), range(1, 3))], ['Accept' => 'application/json'])->assertStatus(400);
+    }
+
+    public function test_send_and_draft_accept_rich_html_with_a_plain_text_alternative(): void
+    {
+        $mock = $this->mail();
+        $options = Mockery::on(fn ($o) => $o['text'] === 'Hello parish' && $o['html'] === '<p>Hello <strong>parish</strong></p>');
+        $mock->shouldReceive('send')->once()->with($this->account, $options)
+            ->andReturn(['messageId' => 'rich@example.com', 'sentCopySaved' => true]);
+        $mock->shouldReceive('saveDraft')->once()->with($this->account, $options)
+            ->andReturn(['uid' => 50, 'previousDraftReplaced' => false]);
+        $data = ['to' => 'one@example.com', 'message' => 'Hello parish', 'messageHtml' => '<p>Hello <strong>parish</strong></p>'];
+        $this->withSession(['mailbox' => $this->account])->postJson('/api/send', $data)->assertOk();
+        $this->postJson('/api/drafts', $data)->assertOk();
     }
 
     public function test_flags_moves_and_deletes_keep_folder_scope(): void

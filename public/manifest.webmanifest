@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "PresbyMail — PCN Institutional Mail",
+  "short_name": "PresbyMail",
+  "description": "Institutional mail of the Presbyterian Church of Nigeria.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#17477f",
+  "icons": [
+    {
+      "src": "/icons/mail.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/presbymail-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

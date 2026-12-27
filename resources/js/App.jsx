@@ -1,5 +1,8 @@
 
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import MailIcon from './MailIcon.jsx';
+
+const RichTextEditor = lazy(() => import('./RichTextEditor.jsx'));
 
 function formatDate(value) {
   if (!value) return '';
@@ -45,11 +48,11 @@ async function apiRequest(url, options = {}) {
 const bulkButtonStyle = { border: '1px solid #cbd5e1', borderRadius: '7px', padding: '7px 10px', background: '#fff', color: '#17477f', cursor: 'pointer', fontSize: '12px', fontWeight: 600 };
 
 const folders = [
-  { id: 'inbox', label: 'Inbox', icon: '📥' },
-  { id: 'starred', label: 'Starred', icon: '★' },
-  { id: 'sent', label: 'Sent', icon: '✉' },
-  { id: 'drafts', label: 'Drafts', icon: '📝' },
-  { id: 'trash', label: 'Trash', icon: '🗑' }
+  { id: 'inbox', label: 'Inbox', icon: 'inbox' },
+  { id: 'starred', label: 'Starred', icon: 'star' },
+  { id: 'sent', label: 'Sent', icon: 'send' },
+  { id: 'drafts', label: 'Drafts', icon: 'draft' },
+  { id: 'trash', label: 'Trash', icon: 'trash' }
 ];
 
 export default function App() {
@@ -91,6 +94,7 @@ export default function App() {
   const [composeBcc, setComposeBcc] = useState('');
   const [composeSubject, setComposeSubject] = useState('');
   const [composeMessage, setComposeMessage] = useState('');
+  const [composeHtml, setComposeHtml] = useState('');
   const [composeAttachments, setComposeAttachments] = useState([]);
   const [sending, setSending] = useState(false);
   const [composeError, setComposeError] = useState('');
@@ -453,6 +457,7 @@ export default function App() {
         setComposeBcc(draft.bcc || '');
         setComposeSubject(draft.subject || '');
         setComposeMessage(draft.text || '');
+        setComposeHtml(draft.html || '');
         setComposeAttachments([]);
         setSavedDraftAttachments(draft.attachments || []);
         setComposeOpen(true);
@@ -592,6 +597,7 @@ export default function App() {
     setComposeBcc('');
     setComposeSubject('');
     setComposeMessage('');
+    setComposeHtml('');
     setComposeAttachments([]);
     setSavedDraftAttachments([]);
     setComposeError('');
@@ -613,12 +619,18 @@ export default function App() {
       return;
     }
 
+    if (composeMessage.length > 100000 || composeHtml.length > 400000) {
+      setComposeError('Your message is too long. Please shorten it before sending.');
+      return;
+    }
+
     const formData = new FormData();
     formData.append('to', composeTo);
     formData.append('cc', composeCc);
     formData.append('bcc', composeBcc);
     formData.append('subject', composeSubject);
     formData.append('message', composeMessage);
+    formData.append('messageHtml', composeHtml);
     if (currentDraftUid) formData.append('draftUid', currentDraftUid);
 
     for (const file of composeAttachments) {
@@ -652,12 +664,18 @@ export default function App() {
 
     setComposeNotice('');
 
+    if (composeMessage.length > 100000 || composeHtml.length > 400000) {
+      setComposeError('Your message is too long. Please shorten it before saving.');
+      return;
+    }
+
     const formData = new FormData();
     formData.append('to', composeTo);
     formData.append('cc', composeCc);
     formData.append('bcc', composeBcc);
     formData.append('subject', composeSubject);
     formData.append('message', composeMessage);
+    formData.append('messageHtml', composeHtml);
     if (currentDraftUid) formData.append('draftUid', currentDraftUid);
 
     for (const file of composeAttachments) {
@@ -734,107 +752,6 @@ export default function App() {
   if (!user) {
     return (
       <>
-        <style>{`
-          * { box-sizing: border-box; }
-
-          .login-page {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background: #f1f5f9;
-            font-family: Arial, sans-serif;
-          }
-
-          .login-card {
-            width: 100%;
-            max-width: 430px;
-            padding: 38px;
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            box-shadow: 0 12px 35px rgba(16,47,89,.09);
-            text-align: center;
-          }
-
-          .login-logo {
-            display: block;
-            width: 210px;
-            max-width: 85%;
-            height: auto;
-            margin: 0 auto 28px;
-          }
-
-          #loginForm {
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-            text-align: left;
-          }
-
-          #loginForm label {
-            margin-top: 8px;
-            color: #173f75;
-            font-size: 14px;
-            font-weight: 600;
-          }
-
-          #loginForm input {
-            width: 100%;
-            padding: 14px;
-            border: 1px solid #d7e0eb;
-            border-radius: 8px;
-            font-size: 15px;
-            outline: none;
-          }
-
-          #loginForm input:focus {
-            border-color: #245b95;
-            box-shadow: 0 0 0 3px rgba(36,91,149,.1);
-          }
-
-          .primary-btn {
-            margin-top: 12px;
-            padding: 14px;
-            border: none;
-            border-radius: 8px;
-            background: #173f75;
-            color: white;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-          }
-
-          .primary-btn:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-          }
-
-          .login-error {
-            color: #b42318;
-            font-size: 13px;
-          }
-
-          .login-help {
-            margin: 25px 0 18px;
-            color: #64748b;
-            font-size: 13px;
-            line-height: 1.6;
-          }
-
-          .login-footer {
-            padding-top: 18px;
-            border-top: 1px solid #e2e8f0;
-            color: #173f75;
-            font-size: 13px;
-            font-weight: 600;
-          }
-
-          @media (max-width: 480px) {
-            .login-card { padding: 28px 22px; }
-          }
-        `}</style>
 
         <main className="login-page">
           <section className="login-card">
@@ -844,6 +761,9 @@ export default function App() {
               alt="PresbyMail - Presbyterian Church of Nigeria"
               className="login-logo"
             />
+
+            <h1 className="login-title">Welcome to PresbyMail</h1>
+            <p className="login-subtitle">Sign in to your institutional mailbox.</p>
 
             <form id="loginForm" onSubmit={handleLogin}>
 
@@ -907,852 +827,6 @@ export default function App() {
 
   return (
     <>
-      <style>{`
-        * {
-          box-sizing: border-box;
-        }
-
-        body {
-          margin: 0;
-          background: #f3f6fa;
-          font-family: Arial, Helvetica, sans-serif;
-          color: #25364a;
-        }
-
-        button {
-          font-family: inherit;
-        }
-
-        .mail-app {
-          min-height: 100vh;
-        }
-
-        .topbar {
-          min-height: 88px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          padding: 12px 30px;
-          background: linear-gradient(110deg, #102f59, #173f75 60%, #245b95);
-          color: #fff;
-          box-shadow: 0 3px 12px rgba(16,47,89,.16);
-        }
-
-        .brand {
-          display: flex;
-          align-items: center;
-          gap: 15px;
-          min-width: 0;
-        }
-
-        .header-logo {
-          width: 65px;
-          height: 65px;
-          object-fit: contain;
-          flex-shrink: 0;
-          background: #fff;
-          border-radius: 9px;
-          padding: 3px;
-        }
-
-        .brand-text {
-          min-width: 0;
-        }
-
-        .brand-text strong {
-          display: block;
-          font-size: 22px;
-          font-weight: 700;
-          letter-spacing: -.3px;
-        }
-
-        .brand-text p {
-          margin: 5px 0 0;
-          color: rgba(255,255,255,.88);
-          font-size: 11px;
-          line-height: 1.4;
-        }
-
-        .top-actions {
-          display: flex;
-          align-items: center;
-          gap: 15px;
-          flex-shrink: 0;
-        }
-
-        .user-email {
-          max-width: 250px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-size: 13px;
-          color: #fff;
-        }
-
-        .logout-btn {
-          padding: 10px 16px;
-          border: 1px solid rgba(255,255,255,.65);
-          border-radius: 7px;
-          background: rgba(255,255,255,.08);
-          color: #fff;
-          cursor: pointer;
-        }
-
-        .logout-btn:hover {
-          background: rgba(255,255,255,.17);
-        }
-
-        .mobile-menu-btn {
-          display: none;
-          border: 1px solid rgba(255,255,255,.45);
-          border-radius: 7px;
-          background: transparent;
-          color: #fff;
-          padding: 9px 12px;
-          font-size: 20px;
-          cursor: pointer;
-        }
-
-        .workspace {
-          display: flex;
-          min-height: calc(100vh - 88px);
-        }
-
-        .folder-panel {
-          width: 245px;
-          flex: 0 0 245px;
-          display: flex;
-          flex-direction: column;
-          padding: 26px 16px;
-          background: #fff;
-          border-right: 1px solid #e0e7ef;
-        }
-
-        .compose-placeholder {
-          width: 100%;
-          margin-bottom: 28px;
-          padding: 14px 18px;
-          border: none;
-          border-radius: 8px;
-          background: #173f75;
-          color: #fff;
-          font-size: 15px;
-          font-weight: 600;
-          text-align: left;
-          cursor: default;
-          opacity: .95;
-        }
-
-        .folder-heading {
-          margin: 0 12px 12px;
-          color: #8794a5;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-        }
-
-        .folder-list {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-        }
-
-        .folder-button {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 13px 14px;
-          border: none;
-          border-radius: 8px;
-          background: transparent;
-          color: #42536a;
-          font-size: 14px;
-          text-align: left;
-          cursor: pointer;
-          transition: background .15s ease, color .15s ease;
-        }
-
-        .folder-button:hover {
-          background: #f1f5fa;
-        }
-
-        .folder-button.active {
-          background: #eaf1fa;
-          color: #173f75;
-          font-weight: 700;
-        }
-
-        .folder-icon {
-          width: 21px;
-          text-align: center;
-          font-size: 17px;
-        }
-
-        .folder-footer {
-          margin-top: auto;
-          padding: 20px 12px 0;
-          border-top: 1px solid #edf0f4;
-          color: #8a97a8;
-          font-size: 11px;
-          line-height: 1.6;
-        }
-
-        .main-panel {
-          flex: 1;
-          min-width: 0;
-          padding: 30px;
-        }
-
-        .mail-surface {
-          min-height: 600px;
-          overflow: hidden;
-          border: 1px solid #e1e7ef;
-          border-radius: 12px;
-          background: #fff;
-          box-shadow: 0 3px 14px rgba(20,48,80,.035);
-        }
-
-        .toolbar {
-          min-height: 92px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 15px;
-          padding: 22px 25px;
-          border-bottom: 1px solid #e8edf3;
-        }
-
-        .toolbar h2 {
-          margin: 0;
-          color: #173f75;
-          font-size: 23px;
-          font-weight: 700;
-        }
-
-        .toolbar p {
-          margin: 6px 0 0;
-          color: #8290a1;
-          font-size: 13px;
-        }
-
-        .mail-search-form {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex: 1;
-          max-width: 520px;
-          margin-left: auto;
-        }
-
-        .mail-search-input {
-          flex: 1;
-          min-width: 150px;
-          padding: 11px 13px;
-          border: 1px solid #d7e0eb;
-          border-radius: 7px;
-          background: #fff;
-          color: #25364a;
-          font: inherit;
-          font-size: 13px;
-          outline: none;
-        }
-
-        .mail-search-input:focus {
-          border-color: #245b95;
-          box-shadow: 0 0 0 3px rgba(36,91,149,.09);
-        }
-
-        .mail-search-button,
-        .mail-search-clear {
-          padding: 11px 14px;
-          border-radius: 7px;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-
-        .mail-search-button {
-          border: 1px solid #173f75;
-          background: #173f75;
-          color: #fff;
-        }
-
-        .mail-search-button:disabled {
-          opacity: .55;
-          cursor: wait;
-        }
-
-        .mail-search-clear {
-          border: 1px solid #cbd8e7;
-          background: #fff;
-          color: #42536a;
-        }
-
-        .inbox-count {
-          padding: 7px 11px;
-          border-radius: 20px;
-          background: #f0f4f9;
-          color: #61738a;
-          font-size: 12px;
-          white-space: nowrap;
-        }
-
-        .message-list {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .message {
-          min-height: 91px;
-          display: flex;
-          align-items: center;
-          gap: 15px;
-          padding: 17px 23px;
-          border-bottom: 1px solid #edf1f5;
-          background: #fff;
-          cursor: pointer;
-          transition: background .15s ease;
-        }
-
-        .message:hover {
-          background: #f8fafd;
-        }
-
-        .message.unread {
-          background: #f7faff;
-        }
-
-        .avatar {
-          width: 43px;
-          height: 43px;
-          flex: 0 0 43px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          background: #e7eef8;
-          color: #214f83;
-          font-size: 16px;
-          font-weight: 700;
-        }
-
-        .message-info {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .message-info h4 {
-          margin: 0 0 4px;
-          color: #263b53;
-          font-size: 14px;
-          font-weight: 600;
-          overflow-wrap: anywhere;
-        }
-
-        .message.unread .message-info h4 {
-          color: #173f75;
-          font-weight: 700;
-        }
-
-        .message-address {
-          margin: 0 0 4px;
-          color: #8b98a8;
-          font-size: 11px;
-          overflow-wrap: anywhere;
-        }
-
-        .message-subject {
-          margin: 0;
-          color: #68798d;
-          font-size: 13px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .message-indicators {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 9px;
-          flex-shrink: 0;
-        }
-
-        .star-button {
-          border: none;
-          background: transparent;
-          color: #9aa8b8;
-          font-size: 22px;
-          padding: 4px;
-          cursor: pointer;
-        }
-
-        .star-button.starred {
-          color: #d69b00;
-        }
-
-        .star-button:disabled {
-          opacity: .5;
-          cursor: wait;
-        }
-
-        .unread-label {
-          padding: 4px 7px;
-          border-radius: 12px;
-          background: #e7f0fc;
-          color: #245b95;
-          font-size: 10px;
-          font-weight: 600;
-        }
-
-        .message-date {
-          min-width: 100px;
-          color: #8b98a8;
-          font-size: 11px;
-          text-align: right;
-        }
-
-        .inbox-status {
-          padding: 25px;
-          color: #718096;
-          text-align: center;
-          font-size: 14px;
-        }
-
-        .inbox-error {
-          margin: 18px 22px;
-          padding: 13px 15px;
-          border: 1px solid #f2c7c4;
-          border-radius: 7px;
-          background: #fff5f4;
-          color: #a3322b;
-          font-size: 13px;
-        }
-
-        .inbox-error button {
-          margin-left: 10px;
-          border: none;
-          background: transparent;
-          color: #173f75;
-          font-weight: 600;
-          cursor: pointer;
-        }
-
-        .inbox-empty {
-          padding: 65px 20px;
-          text-align: center;
-        }
-
-        .inbox-empty h3 {
-          margin: 0 0 9px;
-          color: #314b69;
-          font-size: 18px;
-        }
-
-        .inbox-empty p {
-          margin: 0;
-          color: #8794a5;
-          font-size: 13px;
-        }
-
-        .load-more-container {
-          padding: 22px;
-          text-align: center;
-        }
-
-        .load-more-btn {
-          padding: 11px 22px;
-          border: 1px solid #cbd8e7;
-          border-radius: 7px;
-          background: #fff;
-          color: #173f75;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-
-        .load-more-btn:hover {
-          background: #f2f6fb;
-        }
-
-        .load-more-btn:disabled {
-          opacity: .6;
-          cursor: wait;
-        }
-
-        .reader {
-          padding: 24px;
-        }
-
-        .reader-toolbar {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 22px;
-        }
-
-        .back-button {
-          padding: 10px 15px;
-          border: 1px solid #dce4ee;
-          border-radius: 7px;
-          background: #fff;
-          color: #173f75;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-
-        .back-button:hover {
-          background: #f2f6fb;
-        }
-
-        .reader-card {
-          padding: 28px;
-          border: 1px solid #e1e7ef;
-          border-radius: 10px;
-          background: #fff;
-        }
-
-        .reader-card h2 {
-          margin: 0 0 22px;
-          color: #173f75;
-          font-size: 23px;
-          overflow-wrap: anywhere;
-        }
-
-        .reader-details {
-          color: #64748b;
-          font-size: 13px;
-          line-height: 1.8;
-          overflow-wrap: anywhere;
-        }
-
-        .reader-details p {
-          margin: 5px 0;
-        }
-
-        .reader-star {
-          margin: 17px 0;
-          padding: 9px 13px;
-          border: 1px solid #dce4ee;
-          border-radius: 7px;
-          background: #fff;
-          color: #64748b;
-          cursor: pointer;
-        }
-
-        .reader-star.starred {
-          color: #bd8700;
-        }
-
-        .reader-divider {
-          margin: 22px 0;
-          border: 0;
-          border-top: 1px solid #e2e8f0;
-        }
-
-        .email-frame {
-          width: 100%;
-          min-height: 500px;
-          border: none;
-          background: #fff;
-        }
-
-        .email-plain-text {
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-          font-family: Arial, sans-serif;
-          font-size: 15px;
-          line-height: 1.7;
-          color: #333;
-        }
-
-        .attachment-list {
-          display: flex;
-          flex-direction: column;
-          gap: 11px;
-        }
-
-        .attachment-item {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 12px;
-          padding: 14px;
-          border: 1px solid #dce4ee;
-          border-radius: 8px;
-          background: #f8fafc;
-        }
-
-        .attachment-item strong {
-          overflow-wrap: anywhere;
-        }
-
-        .attachment-item p {
-          margin: 5px 0 0;
-          color: #75849a;
-          font-size: 12px;
-        }
-
-        .download-button {
-          padding: 9px 15px;
-          border-radius: 6px;
-          background: #174477;
-          color: #fff;
-          text-decoration: none;
-          font-size: 13px;
-        }
-
-        .compose-backdrop {
-          position: fixed; z-index: 2000; inset: 0; display: flex;
-          align-items: center; justify-content: center; padding: 18px;
-          background: rgba(12, 27, 45, .48);
-        }
-        .compose-window {
-          width: 100%; max-width: 680px; max-height: calc(100vh - 36px);
-          overflow-y: auto; border-radius: 12px; background: #fff;
-          box-shadow: 0 20px 60px rgba(10, 30, 55, .25);
-        }
-        .compose-header {
-          display: flex; align-items: center; justify-content: space-between;
-          gap: 15px; padding: 18px 22px; background: #173f75; color: #fff;
-        }
-        .compose-header h2 { margin: 0; font-size: 18px; }
-        .compose-close {
-          border: 1px solid rgba(255,255,255,.55); border-radius: 6px;
-          padding: 6px 10px; background: transparent; color: #fff;
-          font-size: 18px; cursor: pointer;
-        }
-        .compose-form { display: flex; flex-direction: column; gap: 13px; padding: 22px; }
-        .compose-form label {
-          display: flex; flex-direction: column; gap: 6px;
-          color: #42536a; font-size: 13px; font-weight: 600;
-        }
-        .compose-form input, .compose-form textarea {
-          width: 100%; padding: 11px 12px; border: 1px solid #d7e0eb;
-          border-radius: 7px; background: #fff; color: #25364a;
-          font: inherit; font-size: 14px; outline: none;
-        }
-        .compose-form input:focus, .compose-form textarea:focus {
-          border-color: #245b95; box-shadow: 0 0 0 3px rgba(36,91,149,.09);
-        }
-        .compose-form textarea { min-height: 210px; resize: vertical; line-height: 1.6; }
-        .compose-hint { margin: -4px 0 0; color: #8290a1; font-size: 11px; font-weight: 400; }
-        .compose-error {
-          padding: 11px 13px; border: 1px solid #f2c7c4; border-radius: 7px;
-          background: #fff5f4; color: #a3322b; font-size: 13px;
-        }
-        .compose-actions {
-          display: flex; align-items: center; justify-content: space-between;
-          flex-wrap: wrap; gap: 12px; padding-top: 5px;
-        }
-        .compose-send {
-          border: none; border-radius: 7px; padding: 12px 22px;
-          background: #173f75; color: #fff; font-size: 14px;
-          font-weight: 600; cursor: pointer;
-        }
-        .compose-send:disabled { opacity: .6; cursor: wait; }
-        .compose-save {
-          border: 1px solid #cbd8e7; border-radius: 7px; padding: 11px 17px;
-          background: #edf3fa; color: #173f75; font-weight: 600; cursor: pointer;
-        }
-        .compose-save:disabled { opacity: .6; cursor: wait; }
-        .compose-cancel {
-          border: 1px solid #d7e0eb; border-radius: 7px; padding: 11px 17px;
-          background: #fff; color: #42536a; cursor: pointer;
-        }
-        .mobile-overlay { display: none; }
-
-        @media (max-width: 800px) {
-          .topbar {
-            min-height: 76px;
-            padding: 10px 15px;
-          }
-
-          .header-logo {
-            width: 49px;
-            height: 49px;
-          }
-
-          .brand {
-            gap: 10px;
-          }
-
-          .brand-text strong {
-            font-size: 17px;
-          }
-
-          .brand-text p {
-            display: none;
-          }
-
-          .user-email {
-            display: none;
-          }
-
-          .mobile-menu-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-          }
-
-          .workspace {
-            min-height: calc(100vh - 76px);
-          }
-
-          .folder-panel {
-            position: fixed;
-            z-index: 1002;
-            top: 76px;
-            bottom: 0;
-            left: 0;
-            width: 275px;
-            max-width: 85vw;
-            transform: translateX(-105%);
-            transition: transform .22s ease;
-            box-shadow: 8px 0 25px rgba(15,35,60,.12);
-          }
-
-          .folder-panel.mobile-open {
-            transform: translateX(0);
-          }
-
-          .mobile-overlay.visible {
-            display: block;
-            position: fixed;
-            z-index: 1001;
-            inset: 76px 0 0;
-            background: rgba(12,27,45,.38);
-          }
-
-          .main-panel {
-            width: 100%;
-            padding: 14px;
-          }
-
-          .mail-surface {
-            min-height: calc(100vh - 105px);
-          }
-
-          .toolbar {
-            min-height: 78px;
-            padding: 17px;
-            flex-wrap: wrap;
-          }
-
-          .mail-search-form {
-            order: 3;
-            flex-basis: 100%;
-            max-width: none;
-            margin-left: 0;
-          }
-
-          .toolbar h2 {
-            font-size: 20px;
-          }
-
-          .message {
-            gap: 10px;
-            padding: 14px 12px;
-          }
-
-          .avatar {
-            width: 38px;
-            height: 38px;
-            flex-basis: 38px;
-            font-size: 14px;
-          }
-
-          .message-date {
-            min-width: auto;
-            font-size: 10px;
-          }
-
-          .message-indicators {
-            gap: 4px;
-          }
-
-          .unread-label {
-            display: none;
-          }
-
-          .reader {
-            padding: 14px;
-          }
-
-          .reader-card {
-            padding: 18px;
-          }
-
-          .reader-card h2 {
-            font-size: 20px;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .top-actions {
-            gap: 8px;
-          }
-
-          .logout-btn {
-            padding: 8px 10px;
-            font-size: 12px;
-          }
-
-          .toolbar {
-            align-items: flex-start;
-          }
-
-          .mail-search-form {
-            flex-wrap: wrap;
-          }
-
-          .mail-search-input {
-            flex-basis: 100%;
-          }
-
-          .inbox-count {
-            font-size: 10px;
-          }
-
-          .message {
-            align-items: flex-start;
-          }
-
-          .message-info h4 {
-            font-size: 13px;
-          }
-
-          .message-subject {
-            font-size: 12px;
-          }
-
-          .message-date {
-            display: none;
-          }
-
-          .star-button {
-            font-size: 20px;
-          }
-
-          .reader {
-            padding: 10px;
-          }
-
-          .reader-card {
-            padding: 15px;
-          }
-
-          .email-frame {
-            min-height: 420px;
-          }
-        }
-      `}</style>
 
       <main className="mail-app">
 
@@ -1767,7 +841,7 @@ export default function App() {
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
-              ☰
+              <MailIcon name={mobileMenuOpen ? 'close' : 'menu'} />
             </button>
 
             <img
@@ -1779,20 +853,20 @@ export default function App() {
             <div className="brand-text">
               <strong>PresbyMail</strong>
               <p>
-                The Official Institutional Mail of the Presbyterian Church of Nigeria.
+                PCN Institutional Mail
               </p>
             </div>
 
           </div>
 
           <div className="top-actions">
-            <span className="user-email">{user}</span>
+            <span className="user-email"><MailIcon name="user" size={16} />{user}</span>
 
             <button
               className="logout-btn"
               onClick={handleLogout}
             >
-              Sign Out
+              <MailIcon name="logout" size={17} /> Sign Out
             </button>
           </div>
 
@@ -1819,7 +893,7 @@ export default function App() {
                 setMobileMenuOpen(false);
               }}
             >
-              ＋ &nbsp; Compose
+              <MailIcon name="plus" size={19} /> Compose
             </button>
 
             <p className="folder-heading">
@@ -1837,7 +911,7 @@ export default function App() {
                   aria-current={currentFolder === folder.id ? 'page' : undefined}
                 >
                   <span className="folder-icon">
-                    {folder.icon}
+                    <MailIcon name={folder.icon} />
                   </span>
 
                   <span>{folder.label}</span>
@@ -1883,7 +957,7 @@ export default function App() {
                       onClick={backToFolder}
                       className="back-button"
                     >
-                      ← Back to {folderTitle}
+                      <MailIcon name="back" size={16} /> Back to {folderTitle}
                     </button>
                   </div>
 
@@ -1942,9 +1016,8 @@ export default function App() {
                         `${selectedMessage.folder || 'inbox'}:${selectedMessage.uid}`
                       )}
                     >
-                      {selectedMessage.starred
-                        ? '★ Starred'
-                        : '☆ Add to Starred'}
+                      <MailIcon name="star" size={17} filled={selectedMessage.starred} />
+                      {selectedMessage.starred ? 'Starred' : 'Add to Starred'}
                     </button>
 
                     <hr className="reader-divider" />
@@ -2058,15 +1131,18 @@ export default function App() {
                         }}
                         role="search"
                       >
-                        <input
-                          className="mail-search-input"
-                          type="search"
-                          value={searchTerm}
-                          onChange={event => setSearchTerm(event.target.value)}
-                          placeholder="Search sender, subject or message..."
-                          aria-label={`Search ${folderTitle}`}
-                          maxLength={200}
-                        />
+                        <div className="search-field">
+                          <MailIcon name="search" size={18} />
+                          <input
+                            className="mail-search-input"
+                            type="search"
+                            value={searchTerm}
+                            onChange={event => setSearchTerm(event.target.value)}
+                            placeholder="Search sender, subject or message..."
+                            aria-label={`Search ${folderTitle}`}
+                            maxLength={200}
+                          />
+                        </div>
                         <button
                           className="mail-search-button"
                           type="submit"
@@ -2208,7 +1284,7 @@ export default function App() {
                           checked={selectedBulkIds.includes(bulkKey(message))}
                           onClick={event => event.stopPropagation()}
                           onChange={() => toggleBulkSelection(message)}
-                          style={{ width: '16px', height: '16px', margin: '0 12px 0 4px', flexShrink: 0, cursor: 'pointer' }}
+                          className="message-checkbox"
                         />}
 
                         <div className="avatar">
@@ -2250,13 +1326,11 @@ export default function App() {
                               toggleStar(message);
                             }}
                           >
-                            {message.starred ? '★' : '☆'}
+                            <MailIcon name="star" size={19} filled={message.starred} />
                           </button>}
 
                           {message.unread && (
-                            <span className="unread-label">
-                              Unread
-                            </span>
+                            <span className="unread-dot" role="img" aria-label="Unread" />
                           )}
 
                           <span className="message-date">
@@ -2307,30 +1381,32 @@ export default function App() {
                 <h2 id="compose-title">{currentDraftUid ? 'Edit Draft' : 'New Message'}</h2>
                 <button type="button" className="compose-close" aria-label="Close compose window"
                   disabled={sending || savingDraft} onClick={() => { setComposeOpen(false); resetCompose(); }}>
-                  ×
+                  <MailIcon name="close" size={19} />
                 </button>
               </div>
 
               <form className="compose-form" onSubmit={handleSendEmail}>
                 <label>
                   To
-                  <input type="text" value={composeTo}
+                  <input type="text" value={composeTo} aria-label="To" aria-describedby="compose-to-hint"
                     onChange={event => setComposeTo(event.target.value)}
                     placeholder="recipient@example.com" autoComplete="off" required />
-                  <span className="compose-hint">Separate multiple email addresses with commas or semicolons.</span>
+                  <span id="compose-to-hint" className="compose-hint">Separate multiple email addresses with commas or semicolons.</span>
                 </label>
 
-                <label>CC
-                  <input type="text" value={composeCc}
-                    onChange={event => setComposeCc(event.target.value)}
-                    placeholder="Optional" autoComplete="off" />
-                </label>
+                <div className="compose-recipient-options">
+                  <label>CC
+                    <input type="text" value={composeCc}
+                      onChange={event => setComposeCc(event.target.value)}
+                      placeholder="Optional" autoComplete="off" />
+                  </label>
 
-                <label>BCC
-                  <input type="text" value={composeBcc}
-                    onChange={event => setComposeBcc(event.target.value)}
-                    placeholder="Optional" autoComplete="off" />
-                </label>
+                  <label>BCC
+                    <input type="text" value={composeBcc}
+                      onChange={event => setComposeBcc(event.target.value)}
+                      placeholder="Optional" autoComplete="off" />
+                  </label>
+                </div>
 
                 <label>Subject
                   <input type="text" value={composeSubject}
@@ -2338,11 +1414,14 @@ export default function App() {
                     placeholder="Enter email subject" maxLength={200} />
                 </label>
 
-                <label>Message
-                  <textarea value={composeMessage}
-                    onChange={event => setComposeMessage(event.target.value)}
-                    placeholder="Write your message here..." maxLength={100000} required />
-                </label>
+                <div>
+                  <p style={{ margin: '0 0 7px', fontWeight: 600, fontSize: '13px', color: '#334155' }}>Message</p>
+                  <Suspense fallback={<p role="status">Loading message editor…</p>}>
+                    <RichTextEditor initialHtml={composeHtml} initialText={composeMessage}
+                      disabled={sending || savingDraft}
+                      onChange={({ html, text }) => { setComposeHtml(html); setComposeMessage(text); setComposeError(''); }} />
+                  </Suspense>
+                </div>
 
                 <label>Attach files
                   <input type="file" multiple disabled={sending || savingDraft}
@@ -2392,7 +1471,7 @@ export default function App() {
                 <div className="compose-actions">
                   <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
                     <button type="submit" className="compose-send" disabled={sending || savingDraft}>
-                      {sending ? 'Sending...' : 'Send Message'}
+                      <MailIcon name="send" size={17} />{sending ? 'Sending...' : 'Send Message'}
                     </button>
                     <button type="button" className="compose-save" disabled={sending || savingDraft}
                       onClick={handleSaveDraft}>

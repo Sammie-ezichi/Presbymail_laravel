@@ -7,6 +7,12 @@
     <meta name="description" content="PresbyMail — institutional mail of the Presbyterian Church of Nigeria">
     <title>PresbyMail | Presbyterian Church of Nigeria</title>
     <link rel="icon" href="/presbymail-logo.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/presbymail-logo.png">
+    <meta name="theme-color" content="#17477f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="PresbyMail">
     @viteReactRefresh
     @vite('resources/js/main.jsx')
 </head>

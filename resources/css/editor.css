@@ -1,0 +1,20 @@
+.rich-editor { border: 1px solid #dfe6ef; border-radius: 8px; overflow: hidden; background: #fff; }
+.rich-editor:focus-within { border-color: #17477f; box-shadow: 0 0 0 2px #17477f15; }
+.format-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 7px 9px; background: #f7f9fc; border-bottom: 1px solid #e5ebf2; }
+.format-toolbar > button:nth-child(5), .format-toolbar > button:nth-child(7), .format-toolbar > button:nth-child(9) { margin-left: 9px; position: relative; }
+.format-toolbar > button:nth-child(5)::before, .format-toolbar > button:nth-child(7)::before, .format-toolbar > button:nth-child(9)::before { content: ''; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 1px; background: #dfe6ef; }
+.format-toolbar button, .editor-link-panel button { min-height: 34px; min-width: 34px; padding: 6px 9px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #173f75; cursor: pointer; font: inherit; font-size: 13px; }
+.format-toolbar button:hover, .format-toolbar button[aria-pressed="true"] { background: #e1ecfa; border-color: #bfd2ea; }
+.format-toolbar button:focus-visible, .editor-link-panel button:focus-visible { outline: 2px solid #17477f; outline-offset: 1px; }
+.format-toolbar button:disabled { opacity: .4; cursor: default; }
+.rich-editor .tiptap { min-height: 210px; max-height: 45vh; overflow-y: auto; padding: 16px; outline: none; color: #25364d; font-size: 14px; line-height: 1.7; font-family: inherit; overflow-wrap: anywhere; }
+.rich-editor .tiptap p { margin: 0 0 .65em; }
+.rich-editor .tiptap p:last-child { margin-bottom: 0; }
+.rich-editor .tiptap ul, .rich-editor .tiptap ol { padding-left: 1.5em; margin: .5em 0; }
+.rich-editor .tiptap a { color: #17477f; text-decoration: underline; }
+.rich-editor .tiptap blockquote { border-left: 3px solid #bfd2ea; padding-left: 12px; margin-left: 0; }
+.rich-editor .editor-hint { margin: 0; padding: 8px 12px; color: #64748b; font-size: 12px; border-top: 1px solid #edf2f7; }
+.editor-link-panel { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+.editor-link-panel label { flex: 1; min-width: 170px; }
+.editor-link-panel p { width: 100%; margin: 0; color: #b42318; font-size: 13px; }
+.rich-editor.is-disabled { opacity: .7; }

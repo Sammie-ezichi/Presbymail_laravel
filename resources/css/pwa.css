@@ -1,0 +1,5 @@
+.pwa-install { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 900; max-width: min(320px, calc(100vw - 36px)); }
+.pwa-install-button { border: 1px solid #214f7f; border-radius: 8px; padding: 11px 16px; background: linear-gradient(120deg, #173c68, #2c6094); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 3px 12px #173f7520; }
+.pwa-install-button:focus-visible { outline: 3px solid #98b9e4; outline-offset: 3px; }
+.pwa-help { margin-bottom: 10px; padding: 15px; background: #fff; border: 1px solid #dce4ee; border-radius: 10px; box-shadow: 0 3px 16px #173f7526; color: #334155; font: 14px/1.5 Arial, sans-serif; }
+.pwa-help button { display: block; margin-top: 8px; background: none; border: none; color: #17477f; cursor: pointer; font: inherit; text-decoration: underline; }
