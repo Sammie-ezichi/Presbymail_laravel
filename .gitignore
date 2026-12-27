@@ -10,3 +10,10 @@ node_modules/
 /storage/*.key
 /storage/logs/*
 !/storage/logs/.gitignore
+
+# Keep documentation local.
+/docs/
+/documentation/
+*.md
+*.rst
+*.adoc
