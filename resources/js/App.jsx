@@ -1963,15 +1963,13 @@ export default function App() {
                               <meta charset="UTF-8">
                               <meta name="viewport" content="width=device-width, initial-scale=1">
                               <style>
-                                * { box-sizing: border-box; }
                                 body {
                                   font-family: Arial, sans-serif;
                                   font-size: 15px;
-                                  line-height: 1.65;
+                                  line-height: normal;
                                   color: #333;
                                   margin: 16px;
-                                  overflow-wrap: anywhere;
-                                  word-break: break-word;
+                                  overflow-wrap: break-word;
                                 }
                                 img {
                                   max-width: 100%;
@@ -1979,10 +1977,6 @@ export default function App() {
                                 }
                                 table {
                                   max-width: 100%;
-                                  border-collapse: collapse;
-                                }
-                                td, th, a {
-                                  overflow-wrap: anywhere;
                                 }
                               </style>
                             </head>

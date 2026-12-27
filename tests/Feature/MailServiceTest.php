@@ -30,7 +30,6 @@ class MailServiceTest extends TestCase
         $client->shouldReceive('connect')->andReturnSelf();
         $client->shouldReceive('disconnect')->atLeast()->once()->andReturnSelf();
         $client->shouldReceive('getConnection')->andReturn($protocol);
-        $client->shouldReceive('getConfig')->andReturn(Config::make(['options' => ['rfc822' => false]]));
         $client->shouldReceive('getDefaultEvents')->andReturn([]);
         $protocol->shouldReceive('folders')->with('', '*')->andReturn($this->response($listed));
         $service = new class($client) extends MailService
@@ -41,7 +40,13 @@ class MailServiceTest extends TestCase
             {
                 return $this->fixtureClient;
             }
+
+            public function parserConfig(): Config
+            {
+                return $this->imapConfig();
+            }
         };
+        $client->shouldReceive('getConfig')->andReturn($service->parserConfig());
 
         return [$service, $client, $protocol];
     }
@@ -87,6 +92,78 @@ class MailServiceTest extends TestCase
     {
         [$service] = $this->fixture($this->listed());
         $this->assertSame(['messages' => [], 'hasMore' => false, 'nextBefore' => null], $service->page($this->account, 'drafts', null));
+    }
+
+    public function test_mailbox_headers_decode_folded_mime_words_and_non_utf8_charsets(): void
+    {
+        [$service, $client, $protocol] = $this->fixture($this->listed());
+        $client->shouldReceive('openFolder')->with('INBOX')->andReturn(['exists' => 2]);
+        $subject = '=?UTF-8?B?'.base64_encode('Parish news ')."?=\r\n\t".
+            '=?UTF-8?B?'.base64_encode('— Sunday').'?=';
+        $encoded = $this->row(7, $subject);
+        $encoded['BODY[HEADER]'] = str_replace('Church Office', '=?UTF-8?B?'.base64_encode('Église Office').'?=', $encoded['BODY[HEADER]']);
+        $protocol->shouldReceive('fetch')->andReturn($this->response([
+            1 => $encoded, 2 => $this->row(8, '=?ISO-8859-1?Q?Caf=E9_meeting?='),
+        ]));
+
+        $messages = $service->page($this->account, 'inbox', null)['messages'];
+
+        $this->assertSame('Café meeting', $messages[0]['subject']);
+        $this->assertSame('Parish news — Sunday', $messages[1]['subject']);
+        $this->assertSame('Église Office', $messages[1]['fromName']);
+    }
+
+    public function test_html_email_styles_are_inlined_and_sanitized(): void
+    {
+        $html = '<html><head><style>
+            .layout { width: 600px; border-collapse: separate; }
+            .copy { color: #123456; padding: 20px; line-height: 24px; }
+            .unsafe { background-image: url(javascript:alert(1)); }
+            </style></head><body><table class="layout"><tr>
+            <td class="copy unsafe" onclick="alert(1)">Café update<script>alert(1)</script>
+            <a href="javascript:alert(1)">Read</a></td></tr></table></body></html>';
+
+        $clean = (new MailService)->sanitize($html);
+
+        $this->assertStringContainsString('width:600px', str_replace(' ', '', $clean));
+        $this->assertStringContainsString('border-collapse:separate', str_replace(' ', '', $clean));
+        $this->assertStringContainsString('padding:20px', str_replace(' ', '', $clean));
+        $this->assertStringContainsString('line-height:24px', str_replace(' ', '', $clean));
+        $this->assertStringContainsString('Café update', $clean);
+        $this->assertStringNotContainsString('<style', $clean);
+        $this->assertStringNotContainsString('<script', $clean);
+        $this->assertStringNotContainsString('onclick', $clean);
+        $this->assertStringNotContainsString('javascript:', $clean);
+    }
+
+    public function test_reading_encoded_multipart_mail_keeps_the_html_layout(): void
+    {
+        foreach (['base64', 'quoted-printable'] as $encoding) {
+            [$service, $client, $protocol] = $this->fixture($this->listed());
+            $html = '<html><head><style>.copy { padding: 16px; color: #123456; }</style></head>'.
+                '<body><table><tr><td class="copy">Café newsletter</td></tr></table></body></html>';
+            $body = $encoding === 'base64' ? chunk_split(base64_encode($html)) : quoted_printable_encode($html);
+            $raw = "From: sender@example.com\r\nTo: office@pcnonline.ng\r\n".
+                'Subject: =?UTF-8?B?'.base64_encode('Café newsletter')."?=\r\n".
+                "Date: Sun, 27 Dec 2026 12:00:00 +0100\r\nMIME-Version: 1.0\r\n".
+                "Content-Type: multipart/alternative; boundary=mail-test\r\n\r\n".
+                "--mail-test\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nPlain version\r\n".
+                "--mail-test\r\nContent-Type: text/html; charset=UTF-8\r\n".
+                "Content-Transfer-Encoding: {$encoding}\r\n\r\n{$body}\r\n--mail-test--\r\n";
+            $client->shouldReceive('openFolder')->with('INBOX')->andReturn([]);
+            $protocol->shouldReceive('fetch')->with(['UID', 'BODY.PEEK[]'], [7], null, IMAP::ST_UID)
+                ->andReturn($this->response([7 => ['UID' => 7, 'BODY[]' => $raw]]));
+            $protocol->shouldReceive('store')->with(['\\Seen'], 7, 7, '+', true, IMAP::ST_UID)
+                ->andReturn($this->response(true));
+
+            $message = $service->message($this->account, 7, 'inbox');
+
+            $this->assertSame('Café newsletter', $message['subject']);
+            $this->assertSame('Plain version', trim($message['text']));
+            $this->assertStringContainsString('Café newsletter', $message['html']);
+            $this->assertStringContainsString('padding:16px', str_replace(' ', '', $message['html']));
+            $this->assertStringContainsString('<table', $message['html']);
+        }
     }
 
     public function test_search_escapes_text_and_uses_uid_cursor(): void

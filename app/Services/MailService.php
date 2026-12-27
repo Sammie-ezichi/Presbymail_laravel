@@ -12,8 +12,10 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mime\Email;
 use Throwable;
+use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
 use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\ClientManager;
+use Webklex\PHPIMAP\Config;
 use Webklex\PHPIMAP\Folder;
 use Webklex\PHPIMAP\Header;
 use Webklex\PHPIMAP\IMAP;
@@ -31,9 +33,18 @@ class MailService
         'trash' => ['\\Trash', ['trash', 'deleted items', 'deleted messages', 'bin']],
     ];
 
+    protected function imapConfig(): Config
+    {
+        return Config::make([
+            'options' => ['rfc822' => false, 'debug' => false],
+            // The default utf-8 decoder leaves encoded words untouched without ext-imap.
+            'decoding' => ['options' => ['header' => 'iconv']],
+        ]);
+    }
+
     protected function client(array $account): Client
     {
-        return (new ClientManager(['options' => ['rfc822' => false, 'debug' => false]]))->make([
+        return (new ClientManager($this->imapConfig()))->make([
             'host' => config('mailbox.imap_host'), 'port' => config('mailbox.imap_port'),
             'encryption' => 'ssl', 'validate_cert' => true, 'protocol' => 'imap',
             'username' => $account['email'], 'password' => $account['password'],
@@ -256,6 +267,12 @@ class MailService
         $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
         $config->set('HTML.SafeIframe', false);
         $config->set('Attr.EnableID', false);
+
+        // Apply embedded email styles before Purifier removes style blocks. The
+        // resulting inline declarations still pass through its CSS sanitizer.
+        if (preg_match('/<style\b/i', $html)) {
+            $html = (new CssToInlineStyles)->convert($html);
+        }
 
         return (new HTMLPurifier($config))->purify($html);
     }
