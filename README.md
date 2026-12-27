@@ -1,16 +1,36 @@
-# React + Vite
+# PresbyMail
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Institutional webmail for the Presbyterian Church of Nigeria. **Laravel is the backend; React runs inside Laravel.** Existing `@pcnonline.ng` accounts connect directly to their IMAP/SMTP mail server. No application database is required.
 
-Currently, two official plugins are available:
+Features include Inbox, Sent, drafts, starred mail, search, attachments, read flags, Trash/restore, bulk actions and browser notifications. Spam operations are supported by the API.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Start locally
 
-## React Compiler
+Requires PHP 8.2+, Composer, and a Node version compatible with Vite 7 for frontend builds.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+npm ci
+npm run build
+php artisan serve
+```
 
-## Expanding the ESLint configuration
+Copy `.env` and generate the key only on first setup. Visit `http://localhost:8000`. For React hot reload, also run `npm run dev` and keep using Laravel's URL.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Node.js is used only to build frontend assets. Production serves Laravel/PHP and compiled assets without a Node backend. For XAMPP, point an Apache virtual host at this project's `public/` directory.
+
+## Documentation
+
+- [Backend specification](docs/BACKEND.md): original Express behaviour, every endpoint, validation, mail algorithms, response contracts and Laravel equivalents.
+- [Laravel migration and operations](docs/LARAVEL-MIGRATION.md): setup, configuration, XAMPP, uploads, deployment, tests and live-mail acceptance checks.
+
+## Checks
+
+```sh
+php artisan test
+npm run build
+```
+
+Mail-provider calls are mocked in tests; real login, delivery and mailbox operations require a configured provider and test mailbox.

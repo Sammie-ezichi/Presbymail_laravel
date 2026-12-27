@@ -1,3 +1,12 @@
 node_modules/
 .env
 .DS_Store
+/vendor/
+/public/build/
+/public/hot
+/.phpunit.cache/
+/.phpunit.result.cache
+/.env.backup
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitignore

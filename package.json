@@ -1,36 +1,21 @@
 
 {
   "name": "presbymail",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n BACKEND,FRONTEND -c blue,green \"npm:server\" \"vite --host localhost\"",
-    "server": "node --watch server.js",
+    "dev": "vite --host localhost",
     "build": "vite build",
-    "preview": "vite preview",
-    "start": "node server.js"
+    "start": "php artisan serve"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^5.0.0",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.6",
-    "express-session": "^1.19.0",
-    "helmet": "^9.0.0",
-    "imapflow": "^2.15.2",
-    "mailparser": "^3.15.10",
-    "multer": "^2.5.0",
-    "nodemailer": "^11.1.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "sanitize-html": "^2.19.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "laravel-vite-plugin": "^2.0.0",
     "vite": "^7.0.0"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true
   }
 }

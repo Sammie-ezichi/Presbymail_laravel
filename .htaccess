@@ -1,0 +1,5 @@
+# XAMPP's parent htdocs site must not expose application source or .env.
+# Point the application's virtual host directly at public/.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
